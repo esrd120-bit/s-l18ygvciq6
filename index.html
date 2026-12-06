@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>הנהלת חשבונות – שיפי חגי</title>
+<style>
+:root{
+  --bg:#f6f3ee;--card:#fff;--ink:#2b2622;--muted:#857b71;--line:#e7e1d8;
+  --accent:#c0562f;--accent-soft:#f7e4da;--ok:#2f7d4f;--ok-soft:#e1f1e7;--bad:#b3261e;--bad-soft:#fbe3e1;
+  --radius:14px;--gap:14px;--font:"Segoe UI",Heebo,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font)}
+header{background:var(--ink);color:#fff;padding:14px 18px;display:flex;flex-wrap:wrap;gap:var(--gap);align-items:center;justify-content:space-between}
+header h1{margin:0;font-size:20px}
+header small{color:#cfc6bc;display:block;font-size:13px}
+header input{font:inherit;padding:6px 10px;border-radius:10px;border:0}
+nav{display:flex;gap:6px;padding:10px 14px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2;overflow-x:auto}
+nav button{font:inherit;border:0;background:none;padding:8px 14px;border-radius:999px;cursor:pointer;color:var(--muted);white-space:nowrap}
+nav button.on{background:var(--accent-soft);color:var(--accent);font-weight:700}
+main{max-width:1000px;margin:0 auto;padding:18px 14px 60px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:var(--gap);margin-bottom:22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.card .lbl{color:var(--muted);font-size:14px}
+.card .num{font-size:26px;font-weight:700;margin-top:4px}
+.card.warn .num{color:var(--bad)}
+h2{font-size:18px;margin:26px 0 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+h2 .sp{flex:1}
+.btn{font:inherit;font-size:15px;border:1px solid var(--line);background:var(--card);padding:8px 14px;border-radius:10px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.search{font:inherit;width:100%;padding:11px 14px;margin-bottom:12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--card)}
+.hdr-tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#sync{font-size:13px;color:#cfc6bc}
+.btn.small{padding:5px 10px;font-size:13px}
+#login{position:fixed;inset:0;background:var(--bg);z-index:10;display:grid;place-items:center;padding:16px}
+#login[hidden]{display:none}
+#login form{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:24px;display:grid;gap:12px;width:min(380px,100%)}
+#login h2{margin:0 0 6px}
+#login label{display:grid;gap:4px;font-size:14px;color:var(--muted)}
+#login input{font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px}
+.hint{margin:0;color:var(--muted);font-size:14px}
+.tw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:var(--radius)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:10px 12px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--muted);font-weight:600;font-size:13px;background:#faf8f5}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:#fcf9f6}
+tbody tr:last-child td{border-bottom:0}
+.chip{font:inherit;font-size:13px;border:0;border-radius:999px;padding:3px 10px;cursor:pointer}
+.chip.yes{background:var(--ok-soft);color:var(--ok)}
+.chip.no{background:var(--bad-soft);color:var(--bad)}
+.red{color:var(--bad);font-weight:700}
+.green{color:var(--ok);font-weight:700}
+.empty{color:var(--muted);background:var(--card);border:1px dashed var(--line);border-radius:var(--radius);padding:18px;text-align:center}
+a{color:var(--accent)}
+dialog{border:0;border-radius:var(--radius);padding:0;width:min(440px,94vw);box-shadow:0 20px 60px #0004}
+dialog::backdrop{background:#0006}
+dialog form{padding:20px;display:grid;gap:12px;align-content:start}
+dialog.wide{width:min(1150px,96vw)}
+dialog.wide .split{display:grid;grid-template-columns:1fr 380px}
+.pdf{width:100%;height:85vh;border:0;background:#eee}
+@media (max-width:760px){dialog.wide .split{grid-template-columns:1fr}.pdf{height:45vh}}
+dialog h3{margin:0 0 4px}
+dialog label{display:grid;gap:4px;font-size:14px;color:var(--muted)}
+dialog input,dialog select{font:inherit;color:var(--ink);padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:20px}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>הנהלת חשבונות – המסעדה</h1><small>שיפי חגי</small></div>
+  <div class="hdr-tools"><span id="sync"></span><label>חודש: <input type="month" id="month"></label><button class="btn small" onclick="confirm('לצאת מהמערכת במכשיר הזה?')&&logout()">יציאה</button></div>
+</header>
+<div id="login" hidden><form onsubmit="login(event)">
+  <h2>כניסה להנהלת החשבונות</h2>
+  <label>מייל<input name="email" type="email" required autocomplete="username"></label>
+  <label>סיסמה<input name="password" type="password" required autocomplete="current-password"></label>
+  <p id="loginErr" class="red"></p>
+  <button class="btn primary">כניסה</button>
+</form></div>
+<nav id="nav"></nav>
+<main id="view"></main>
+<footer>
+  <button class="btn" onclick="exportData()">⬇ גיבוי לקובץ</button>
+  <label class="btn">⬆ שחזור מגיבוי<input type="file" accept=".json" hidden onchange="importData(this.files[0])"></label>
+</footer>
+<dialog id="dlg"></dialog>
+
+<script>
+// shortcut: data lives in this browser only (localStorage) until the cloud sync is connected
+const KEY = 'shifi-books-v1';
+let db = JSON.parse(localStorage.getItem(KEY) || 'null') ||
+  {suppliers:[], invoices:[], employees:[], shifts:[], customers:[], ctx:[]};
+// ---- cloud sync: Supabase REST, no library. localStorage is only a cache for fast start ----
+const SB = 'https://uolmumjhnkznrxdjroox.supabase.co', SBK = 'sb_publishable_baaXNeTWtSDEymkGjWrudA_4HYNqZco';
+const LISTS = ['suppliers', 'invoices', 'employees', 'shifts', 'customers', 'ctx'];
+let sess = JSON.parse(localStorage.getItem('shifi-session') || 'null');
+let synced = JSON.parse(localStorage.getItem('shifi-synced') || '{}'); // id -> JSON last confirmed in the cloud
+async function auth(body, grant) {
+  const r = await fetch(`${SB}/auth/v1/token?grant_type=${grant}`, {method: 'POST', headers: {apikey: SBK, 'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  if (!r.ok) throw new Error('auth');
+  const s = await r.json();
+  sess = {access: s.access_token, refresh: s.refresh_token, exp: Date.now() + s.expires_in * 1000 - 60000, user: s.user.id};
+  localStorage.setItem('shifi-session', JSON.stringify(sess));
+}
+async function api(path, opt = {}) {
+  if (Date.now() > sess.exp) await auth({refresh_token: sess.refresh}, 'refresh_token');
+  const r = await fetch(SB + path, {...opt, headers: {apikey: SBK, Authorization: 'Bearer ' + sess.access, ...opt.headers}});
+  if (!r.ok) throw new Error(path + ' ' + r.status);
+  return r;
+}
+function diff() {
+  const now = {};
+  for (const k of LISTS) for (const r of db[k]) now[r.id] = [k, JSON.stringify(r)];
+  return {now, up: Object.entries(now).filter(([id, [, j]]) => synced[id] !== j).map(([id, [kind, j]]) => ({id, kind, data: JSON.parse(j)})),
+    del: Object.keys(synced).filter(id => !now[id])};
+}
+let pushing = null, again = false;
+async function push() {
+  if (!sess) return;
+  if (pushing) { again = true; return pushing; }
+  pushing = (async () => {
+    const {now, up, del} = diff();
+    try {
+      if (up.length) await api('/rest/v1/shifi_records', {method: 'POST', headers: {'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal'}, body: JSON.stringify(up)});
+      if (del.length) await api(`/rest/v1/shifi_records?id=in.(${del.join(',')})`, {method: 'DELETE'});
+      up.forEach(r => synced[r.id] = now[r.id][1]);
+      del.forEach(id => delete synced[id]);
+      localStorage.setItem('shifi-synced', JSON.stringify(synced));
+      setStatus(true);
+    } catch (e) { setStatus(false); if (e.message === 'auth') logout(); }
+  })();
+  await pushing; pushing = null;
+  if (again) { again = false; await push(); }
+}
+async function pull() {
+  if (!sess || $('#dlg').open) return; // don't swap data under an open form
+  await push();
+  const d = diff();
+  if (d.up.length || d.del.length) return; // offline: keep local edits, retry later
+  try {
+    let rows = [];
+    for (let from = 0; ; from += 1000) { // PostgREST returns max 1000 rows per request
+      const r = await (await api('/rest/v1/shifi_records?select=id,kind,data&order=id', {headers: {Range: `${from}-${from + 999}`}})).json();
+      rows.push(...r);
+      if (r.length < 1000) break;
+    }
+    if ($('#dlg').open) return;
+    db = Object.fromEntries(LISTS.map(k => [k, []]));
+    synced = {};
+    for (const r of rows) { db[r.kind].push(r.data); synced[r.id] = JSON.stringify(r.data); }
+    localStorage.setItem(KEY, JSON.stringify(db));
+    localStorage.setItem('shifi-synced', JSON.stringify(synced));
+    setStatus(true); render();
+  } catch (e) { setStatus(false); if (e.message === 'auth') logout(); }
+}
+const save = () => { localStorage.setItem(KEY, JSON.stringify(db)); push(); };
+function setStatus(ok) { $('#sync').textContent = ok ? '☁ מסונכרן' : '⚠ אין חיבור – יסונכרן כשיחזור'; }
+function logout() {
+  sess = null; synced = {};
+  ['shifi-session', 'shifi-synced', KEY].forEach(k => localStorage.removeItem(k)); // shared device: leave nothing behind
+  db = Object.fromEntries(LISTS.map(k => [k, []]));
+  $('#login').hidden = false;
+}
+async function login(e) {
+  e.preventDefault();
+  const f = e.target, err = $('#loginErr');
+  err.textContent = '';
+  try { await auth({email: f.email.value.trim(), password: f.password.value}, 'password'); }
+  catch { err.textContent = 'מייל או סיסמה לא נכונים'; return; }
+  $('#login').hidden = true; render(); pull();
+}
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ils = n => '₪' + (+n || 0).toLocaleString('he-IL', {maximumFractionDigits: 2});
+const today = () => new Date().toISOString().slice(0, 10);
+const sum = (arr, f) => arr.reduce((t, x) => t + (+f(x) || 0), 0);
+const nm = (list, id) => esc(db[list].find(x => x.id === id)?.name || '—');
+const fmtDate = d => d ? d.split('-').reverse().join('/') : '';
+let month = today().slice(0, 7), tab = 'dash', q = '';
+const hit = (...v) => !q || v.some(x => String(x ?? '').toLowerCase().includes(q.trim().toLowerCase()));
+function search(v) { q = v; render(); const s = $('#q'); s.focus(); s.setSelectionRange(v.length, v.length); }
+const inMonth = d => (d || '').startsWith(month);
+
+const FORMS = {
+  supplier: {title:'ספק', list:'suppliers', fields:[['name','שם הספק','text',1],['phone','טלפון','tel'],['category','מה הוא מספק (ירקות, בשר...)','text'],['notes','הערות','text']]},
+  invoice:  {title:'חשבונית ספק', list:'invoices', fields:[['supplierId','ספק','sel:suppliers',1],['date','תאריך','date',1],['number','מס׳ חשבונית','text'],['amount','סכום כולל מע״מ','number',1],['paid','סטטוס תשלום','sel:paid',1],['notes','פירוט','text']]},
+  employee: {title:'עובד', list:'employees', fields:[['name','שם','text',1],['phone','טלפון','tel'],['type','סוג שכר','sel:type',1],['rate','שכר לשעה / שכר חודשי','number',1]]},
+  shift:    {title:'משמרת', list:'shifts', fields:[['empId','עובד','sel:employees',1],['date','תאריך','date',1],['start','שעת כניסה','time',1],['end','שעת יציאה','time',1]]},
+  customer: {title:'לקוח', list:'customers', fields:[['name','שם','text',1],['phone','טלפון','tel'],['notes','הערות','text']]},
+  ctx:      {title:'תנועת לקוח', list:'ctx', fields:[['custId','לקוח','sel:customers',1],['date','תאריך','date',1],['kind','סוג','sel:kind',1],['amount','סכום','number',1],['notes','פירוט','text']]},
+};
+const OPTS = {
+  paid: [['no','לא שולם'],['yes','שולם']],
+  type: [['hourly','לפי שעה'],['global','גלובלי (חודשי)']],
+  kind: [['sale','קנה (נרשם כחוב)'],['payment','שילם']],
+};
+// records that must be removed before their parent can be deleted
+const LINKS = {suppliers:['invoices','supplierId'], employees:['shifts','empId'], customers:['ctx','custId']};
+
+// ---- calculations ----
+const hours = s => {
+  const [a, b] = [s.start, s.end].map(t => { const [h, m] = (t || '0:0').split(':'); return +h + m / 60; });
+  let d = b - a; if (d < 0) d += 24; // shift past midnight
+  return Math.round(d * 100) / 100;
+};
+const empHours = e => sum(db.shifts.filter(s => s.empId === e.id && inMonth(s.date)), hours);
+// shortcut: no overtime / Shabbat rates, base rate only — add 125%/150% if needed
+const salary = e => e.type === 'global' ? +e.rate : empHours(e) * e.rate;
+const supDebt = id => sum(db.invoices.filter(i => i.supplierId === id && i.paid !== 'yes'), i => i.amount);
+const custBal = id => sum(db.ctx.filter(t => t.custId === id), t => t.kind === 'sale' ? t.amount : -t.amount);
+
+// ---- UI helpers ----
+const table = (h, rows, empty) => rows.length
+  ? `<div class="tw"><table><thead><tr>${h.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`
+  : `<p class="empty">${empty}</p>`;
+const tr = (cells, type, id) => `<tr onclick="openForm('${type}','${id}')">${cells.map(c => `<td>${c}</td>`).join('')}</tr>`;
+const tel = p => p ? `<a href="tel:${esc(p)}" onclick="event.stopPropagation()">${esc(p)}</a>` : '';
+const card = (lbl, val, warn) => `<div class="card ${warn ? 'warn' : ''}"><div class="lbl">${lbl}</div><div class="num">${val}</div></div>`;
+const addBtn = (type, label, primary) => `<button class="btn ${primary ? 'primary' : ''}" onclick="openForm('${type}')">+ ${label}</button>`;
+const byDate = (a, b) => (b.date || '').localeCompare(a.date || '');
+const paidChip = i => `<button class="chip ${i.paid === 'yes' ? 'yes' : 'no'}" onclick="event.stopPropagation();togglePaid('${i.id}')">${i.paid === 'yes' ? 'שולם ✓' : 'לא שולם'}</button>`;
+
+const VIEWS = {
+  dash: ['לוח בקרה', () => {
+    const inv = db.invoices.filter(i => inMonth(i.date));
+    const open = db.invoices.filter(i => i.paid !== 'yes').sort(byDate);
+    const payroll = sum(db.employees, salary);
+    const debtors = db.customers.filter(c => custBal(c.id) > 0);
+    return `<div class="cards">
+      ${card('קניות מספקים החודש', ils(sum(inv, i => i.amount)))}
+      ${card('חוב פתוח לספקים', ils(sum(open, i => i.amount)), open.length)}
+      ${card('שכר עובדים החודש', ils(payroll))}
+      ${card('לקוחות חייבים לנו', ils(sum(debtors, c => custBal(c.id))), debtors.length)}
+    </div>
+    <h2>חשבוניות שעוד לא שולמו</h2>
+    ${table(['תאריך','ספק','מס׳','סכום','סטטוס'], open.map(i => tr([fmtDate(i.date), nm('suppliers', i.supplierId), esc(i.number), ils(i.amount), paidChip(i)], 'invoice', i.id)), 'אין חשבוניות פתוחות 👍')}`;
+  }],
+  sup: ['ספקים', () => `
+    <h2>ספקים<span class="sp"></span><label class="btn">📎 העלאת חשבונית PDF<input type="file" accept="application/pdf,image/*" hidden onchange="if(this.files[0])openForm('invoice',null,this.files[0]);this.value=''"></label>${addBtn('supplier', 'ספק')}${addBtn('invoice', 'חשבונית', 1)}</h2>
+    <input id="q" class="search" type="search" placeholder="🔍 חיפוש לפי שם ספק, מס׳ חשבונית, סכום או פירוט" value="${esc(q)}" oninput="search(this.value)">
+    ${table(['ספק','מספק','טלפון','קניות החודש','חוב פתוח'], db.suppliers.filter(s => hit(s.name, s.category, s.phone) || (q && db.invoices.some(i => i.supplierId === s.id && hit(i.number)))).map(s => {
+      const d = supDebt(s.id);
+      return tr([`<b>${esc(s.name)}</b>`, esc(s.category), tel(s.phone), ils(sum(db.invoices.filter(i => i.supplierId === s.id && inMonth(i.date)), i => i.amount)), `<span class="${d ? 'red' : ''}">${ils(d)}</span>`], 'supplier', s.id);
+    }), q ? 'לא נמצא ספק' : 'עוד אין ספקים – לחצי "+ ספק"')}
+    <h2>${q ? 'חשבוניות שנמצאו (מכל החודשים)' : 'חשבוניות החודש'}</h2>
+    ${table(['תאריך','ספק','מס׳','סכום','פירוט','סטטוס','קובץ'], db.invoices.filter(i => q ? hit(i.number, i.notes, i.amount, db.suppliers.find(s => s.id === i.supplierId)?.name) : inMonth(i.date)).sort(byDate).map(i => tr([fmtDate(i.date), nm('suppliers', i.supplierId), esc(i.number), ils(i.amount), esc(i.notes), paidChip(i), i.fileName ? `<button class="chip yes" title="${esc(i.fileName)}" onclick="event.stopPropagation();showFile('${i.id}')">📎 פתיחה</button>` : ''], 'invoice', i.id)), q ? 'לא נמצאה חשבונית' : 'אין חשבוניות בחודש הזה')}`],
+  emp: ['עובדים', () => `
+    <h2>עובדים<span class="sp"></span>${addBtn('employee', 'עובד')}${addBtn('shift', 'משמרת', 1)}</h2>
+    ${table(['שם','טלפון','סוג שכר','תעריף','שעות החודש','שכר החודש'], db.employees.map(e => tr([`<b>${esc(e.name)}</b>`, tel(e.phone), e.type === 'global' ? 'גלובלי' : 'לפי שעה', ils(e.rate) + (e.type === 'global' ? ' לחודש' : ' לשעה'), e.type === 'global' ? '—' : empHours(e), `<b>${ils(salary(e))}</b>`], 'employee', e.id)), 'עוד אין עובדים – לחצי "+ עובד"')}
+    <h2>משמרות החודש</h2>
+    ${table(['תאריך','עובד','כניסה','יציאה','שעות'], db.shifts.filter(s => inMonth(s.date)).sort(byDate).map(s => tr([fmtDate(s.date), nm('employees', s.empId), s.start, s.end, hours(s)], 'shift', s.id)), 'אין משמרות בחודש הזה')}`],
+  cus: ['לקוחות', () => `
+    <h2>לקוחות<span class="sp"></span>${addBtn('customer', 'לקוח')}${addBtn('ctx', 'קנייה / תשלום', 1)}</h2>
+    ${table(['שם','טלפון','הערות','יתרה'], db.customers.map(c => {
+      const b = custBal(c.id);
+      return tr([`<b>${esc(c.name)}</b>`, tel(c.phone), esc(c.notes), `<span class="${b > 0 ? 'red' : 'green'}">${b > 0 ? 'חייב ' + ils(b) : 'מסודר'}</span>`], 'customer', c.id);
+    }), 'עוד אין לקוחות – לחצי "+ לקוח"')}
+    <h2>תנועות החודש</h2>
+    ${table(['תאריך','לקוח','סוג','סכום','פירוט'], db.ctx.filter(t => inMonth(t.date)).sort(byDate).map(t => tr([fmtDate(t.date), nm('customers', t.custId), t.kind === 'sale' ? 'קנה' : '<span class="green">שילם</span>', ils(t.amount), esc(t.notes)], 'ctx', t.id)), 'אין תנועות בחודש הזה')}`],
+};
+
+function render() {
+  $('#nav').innerHTML = Object.entries(VIEWS).map(([k, [l]]) => `<button class="${k === tab ? 'on' : ''}" onclick="tab='${k}';render()">${l}</button>`).join('');
+  $('#view').innerHTML = VIEWS[tab][1]();
+}
+
+function field(k, t, v, req) {
+  const r = req ? 'required' : '';
+  if (t.startsWith('sel:')) {
+    const src = t.slice(4), o = OPTS[src] || db[src].map(x => [x.id, x.name]);
+    return `<select name="${k}" ${r}><option value="">בחרי…</option>${o.map(([val, lab]) => `<option value="${val}" ${val === v ? 'selected' : ''}>${esc(lab)}</option>`).join('')}</select>`;
+  }
+  return `<input name="${k}" type="${t}" ${t === 'number' ? 'step="0.01" min="0" inputmode="decimal"' : ''} value="${esc(v)}" ${r}>`;
+}
+
+// invoice PDFs live in Supabase Storage, private folder per user
+const fpath = id => `shifi-invoices/${sess.user}/${id}`;
+async function showFile(id) {
+  const w = open('', '_blank'); // open before the await so the popup isn't blocked
+  try { w.location = URL.createObjectURL(await (await api(`/storage/v1/object/authenticated/${fpath(id)}`)).blob()); }
+  catch { w?.close(); alert('לא הצלחתי לפתוח את הקובץ (אין חיבור?)'); }
+}
+
+function openForm(type, id, file) {
+  const f = FORMS[type], rec = id ? db[f.list].find(r => r.id === id) : {date: today(), paid: 'no', type: 'hourly', kind: 'sale'};
+  const dlg = $('#dlg'), inv = type === 'invoice', url = file && URL.createObjectURL(file);
+  dlg.classList.toggle('wide', !!file);
+  dlg.innerHTML = `<div class="split">${file ? `<iframe class="pdf" src="${url}" title="החשבונית"></iframe>` : ''}
+    <form method="dialog"><h3>${id ? 'עריכת' : 'הוספת'} ${f.title}</h3>
+    ${f.fields.map(([k, l, t, req]) => `<label>${l}${field(k, t, rec[k], req)}</label>`).join('')}
+    ${inv && file ? `<p class="hint">📎 ${esc(file.name)} יישמר עם החשבונית</p>` : ''}
+    ${inv && !file ? `<label>📎 קובץ החשבונית (PDF / תמונה)${rec.fileName ? ` – קיים: <a href="#" onclick="event.preventDefault();showFile('${id}')">${esc(rec.fileName)}</a>` : ''}<input type="file" name="_file" accept="application/pdf,image/*"></label>` : ''}
+    <div class="row"><button class="btn primary" value="save">שמירה</button>
+    ${id ? '<button class="btn danger" value="del" formnovalidate>מחיקה</button>' : ''}
+    <button class="btn" value="cancel" formnovalidate>ביטול</button></div></form></div>`;
+  dlg.returnValue = '';
+  dlg.onclose = async () => {
+    if (url) URL.revokeObjectURL(url);
+    if (dlg.returnValue === 'save') {
+      const fd = Object.fromEntries(new FormData(dlg.querySelector('form')));
+      const attach = file || (fd._file?.size ? fd._file : null);
+      delete fd._file;
+      for (const [k, , t] of f.fields) if (t === 'number') fd[k] = +fd[k] || 0;
+      const r = id ? Object.assign(rec, fd) : {id: uid(), ...fd};
+      if (attach) {
+        try { await api(`/storage/v1/object/${fpath(r.id)}`, {method: 'POST', headers: {'Content-Type': attach.type || 'application/octet-stream', 'x-upsert': 'true'}, body: attach}); r.fileName = attach.name; }
+        catch { alert('הקובץ לא הועלה (אין חיבור?). פרטי החשבונית נשמרו – אפשר לצרף את הקובץ שוב אחר כך.'); }
+      }
+      if (!id) db[f.list].push(r);
+    } else if (dlg.returnValue === 'del') {
+      const [child, fk] = LINKS[f.list] || [];
+      if (child && db[child].some(x => x[fk] === id)) return alert('יש רשומות שקשורות אליו (חשבוניות/משמרות/תנועות). צריך למחוק אותן קודם.');
+      if (!confirm('למחוק לצמיתות?')) return;
+      db[f.list] = db[f.list].filter(r => r.id !== id);
+      if (inv && rec.fileName) api(`/storage/v1/object/${fpath(id)}`, {method: 'DELETE'}).catch(() => {});
+    } else return;
+    save(); render();
+  };
+  dlg.showModal();
+}
+
+function togglePaid(id) {
+  const i = db.invoices.find(x => x.id === id);
+  i.paid = i.paid === 'yes' ? 'no' : 'yes';
+  save(); render();
+}
+
+function exportData() {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(db, null, 1)], {type: 'application/json'}));
+  a.download = `גיבוי-מסעדה-${today()}.json`;
+  a.click();
+}
+async function importData(file) {
+  if (!file) return;
+  try {
+    const d = JSON.parse(await file.text());
+    if (!Array.isArray(d.suppliers) || !Array.isArray(d.invoices)) throw 0;
+    if (!confirm('השחזור יחליף את כל הנתונים הנוכחיים. להמשיך?')) return;
+    for (const k of LISTS) d[k] ||= [];
+    db = d; save(); render(); // save() pushes the restored data to the cloud
+  } catch { alert('הקובץ לא נראה כמו גיבוי של המערכת'); }
+}
+
+$('#month').value = month;
+$('#month').onchange = e => { month = e.target.value || today().slice(0, 7); render(); };
+render();
+if (sess) pull(); else $('#login').hidden = false;
+document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && pull());
+setInterval(() => document.visibilityState === 'visible' && pull(), 30000);
+
+// self-check of the money math
+console.assert(hours({start:'22:00', end:'02:30'}) === 4.5, 'overnight shift');
+console.assert(hours({start:'08:00', end:'16:15'}) === 8.25, 'day shift');
+</script>
+</body>
+</html>
