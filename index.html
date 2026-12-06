@@ -73,7 +73,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:20px}
 <body>
 <header>
   <div><h1>הנהלת חשבונות – המסעדה</h1><small>שיפי חגי</small></div>
-  <div class="hdr-tools"><span id="sync"></span><label>חודש: <input type="month" id="month"></label><button class="btn small" onclick="confirm('לצאת מהמערכת במכשיר הזה?')&&logout()">יציאה</button></div>
+  <div class="hdr-tools"><span id="sync"></span><label>חודש: <input type="month" id="month"></label><button class="btn small" onclick="changePassword()">🔑 שינוי סיסמה</button><button class="btn small" onclick="confirm('לצאת מהמערכת במכשיר הזה?')&&logout()">יציאה</button></div>
 </header>
 <div id="login" hidden><form onsubmit="login(event)">
   <h2>כניסה להנהלת החשבונות</h2>
@@ -165,6 +165,25 @@ function logout() {
   ['shifi-session', 'shifi-synced', KEY].forEach(k => localStorage.removeItem(k)); // shared device: leave nothing behind
   db = Object.fromEntries(LISTS.map(k => [k, []]));
   $('#login').hidden = false;
+}
+const setPassword = password => api('/auth/v1/user', {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({password})});
+function changePassword() {
+  const dlg = $('#dlg');
+  dlg.classList.remove('wide');
+  dlg.innerHTML = `<form method="dialog"><h3>🔑 שינוי סיסמה</h3>
+    <label>סיסמה חדשה (לפחות 6 תווים)<input name="p1" type="password" minlength="6" required autocomplete="new-password"></label>
+    <label>שוב את הסיסמה החדשה<input name="p2" type="password" minlength="6" required autocomplete="new-password"></label>
+    <p class="hint">אחרי השינוי תצטרכי להיכנס עם הסיסמה החדשה גם בטלפון וגם במחשב.</p>
+    <div class="row"><button class="btn primary" value="save">שמירה</button><button class="btn" value="cancel" formnovalidate>ביטול</button></div></form>`;
+  dlg.returnValue = '';
+  dlg.onclose = async () => {
+    if (dlg.returnValue !== 'save') return;
+    const f = dlg.querySelector('form');
+    if (f.p1.value !== f.p2.value) { alert('שתי הסיסמאות לא זהות, נסי שוב'); return changePassword(); }
+    try { await setPassword(f.p1.value); alert('הסיסמה הוחלפה ✓'); }
+    catch { alert('הסיסמה לא הוחלפה (אין חיבור, או שהסיסמה זהה לקודמת). נסי שוב.'); }
+  };
+  dlg.showModal();
 }
 async function login(e) {
   e.preventDefault();
