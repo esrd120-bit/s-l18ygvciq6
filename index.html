@@ -65,6 +65,7 @@ dialog.wide .split{display:grid;grid-template-columns:1fr 380px}
 @media (max-width:760px){dialog.wide .split{grid-template-columns:1fr}.pdf{height:45vh}}
 dialog h3{margin:0 0 4px}
 dialog label{display:grid;gap:4px;font-size:14px;color:var(--muted)}
+dialog label[hidden]{display:none}
 dialog input,dialog select{font:inherit;color:var(--ink);padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#fff}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 footer{text-align:center;color:var(--muted);font-size:13px;padding:20px}
@@ -208,7 +209,7 @@ const inMonth = d => (d || '').startsWith(month);
 
 const FORMS = {
   supplier: {title:'ספק', list:'suppliers', fields:[['name','שם הספק','text',1],['phone','טלפון','tel'],['category','מה הוא מספק (ירקות, בשר...)','text'],['notes','הערות','text']]},
-  invoice:  {title:'חשבונית ספק', list:'invoices', fields:[['supplierId','ספק','sel:suppliers',1],['date','תאריך','date',1],['number','מס׳ חשבונית','text'],['amount','סכום כולל מע״מ','number',1],['paid','סטטוס תשלום','sel:paid',1],['notes','פירוט','text']]},
+  invoice:  {title:'חשבונית ספק', list:'invoices', fields:[['supplierId','ספק','sel:suppliers',1],['date','תאריך','date',1],['number','מס׳ חשבונית','text'],['amount','סכום כולל מע״מ','number',1],['paid','סטטוס תשלום','sel:paid',1],['payMethod','אמצעי תשלום','sel:payMethod'],['payDate','תאריך תשלום','date'],['bank','מאיזה בנק','text'],['checkNo','מס׳ צ׳ק','text'],['notes','פירוט','text']]},
   employee: {title:'עובד', list:'employees', fields:[['name','שם','text',1],['phone','טלפון','tel'],['type','סוג שכר','sel:type',1],['rate','שכר לשעה / שכר חודשי','number',1]]},
   shift:    {title:'משמרת', list:'shifts', fields:[['empId','עובד','sel:employees',1],['date','תאריך','date',1],['start','שעת כניסה','time',1],['end','שעת יציאה','time',1]]},
   customer: {title:'לקוח', list:'customers', fields:[['name','שם','text',1],['phone','טלפון','tel'],['notes','הערות','text']]},
@@ -216,6 +217,7 @@ const FORMS = {
 };
 const OPTS = {
   paid: [['no','לא שולם'],['yes','שולם']],
+  payMethod: [['transfer','העברה בנקאית'],['check','צ׳ק'],['cash','מזומן']],
   type: [['hourly','לפי שעה'],['global','גלובלי (חודשי)']],
   kind: [['sale','קנה (נרשם כחוב)'],['payment','שילם']],
 };
@@ -243,7 +245,15 @@ const tel = p => p ? `<a href="tel:${esc(p)}" onclick="event.stopPropagation()">
 const card = (lbl, val, warn) => `<div class="card ${warn ? 'warn' : ''}"><div class="lbl">${lbl}</div><div class="num">${val}</div></div>`;
 const addBtn = (type, label, primary) => `<button class="btn ${primary ? 'primary' : ''}" onclick="openForm('${type}')">+ ${label}</button>`;
 const byDate = (a, b) => (b.date || '').localeCompare(a.date || '');
-const paidChip = i => `<button class="chip ${i.paid === 'yes' ? 'yes' : 'no'}" onclick="event.stopPropagation();togglePaid('${i.id}')">${i.paid === 'yes' ? 'שולם ✓' : 'לא שולם'}</button>`;
+const payInfo = i => i.paid !== 'yes' || !i.payMethod ? '' : [OPTS.payMethod.find(([v]) => v === i.payMethod)?.[1],
+  i.payMethod === 'transfer' && i.bank, i.payMethod === 'check' && i.checkNo && 'מס׳ ' + i.checkNo, i.payDate && fmtDate(i.payDate)].filter(Boolean).map(esc).join(' · ');
+const paidChip = i => `<button class="chip ${i.paid === 'yes' ? 'yes' : 'no'}" onclick="event.stopPropagation();togglePaid('${i.id}')">${i.paid === 'yes' ? 'שולם ✓' : 'לא שולם'}</button>${payInfo(i) ? `<div class="hint">${payInfo(i)}</div>` : ''}`;
+// show only the payment fields that fit the chosen status / method
+function payVis(form) {
+  const paid = form.paid.value === 'yes', m = form.payMethod.value;
+  const show = {payMethod: paid, payDate: paid, bank: paid && m === 'transfer', checkNo: paid && m === 'check'};
+  for (const k in show) form[k].closest('label').hidden = !show[k];
+}
 
 const VIEWS = {
   dash: ['לוח בקרה', () => {
@@ -268,7 +278,7 @@ const VIEWS = {
       return tr([`<b>${esc(s.name)}</b>`, esc(s.category), tel(s.phone), ils(sum(db.invoices.filter(i => i.supplierId === s.id && inMonth(i.date)), i => i.amount)), `<span class="${d ? 'red' : ''}">${ils(d)}</span>`], 'supplier', s.id);
     }), q ? 'לא נמצא ספק' : 'עוד אין ספקים – לחצי "+ ספק"')}
     <h2>${q ? 'חשבוניות שנמצאו (מכל החודשים)' : 'חשבוניות החודש'}</h2>
-    ${table(['תאריך','ספק','מס׳','סכום','פירוט','סטטוס','קובץ'], db.invoices.filter(i => q ? hit(i.number, i.notes, i.amount, db.suppliers.find(s => s.id === i.supplierId)?.name) : inMonth(i.date)).sort(byDate).map(i => tr([fmtDate(i.date), nm('suppliers', i.supplierId), esc(i.number), ils(i.amount), esc(i.notes), paidChip(i), i.fileName ? `<button class="chip yes" title="${esc(i.fileName)}" onclick="event.stopPropagation();showFile('${i.id}')">📎 פתיחה</button>` : ''], 'invoice', i.id)), q ? 'לא נמצאה חשבונית' : 'אין חשבוניות בחודש הזה')}`],
+    ${table(['תאריך','ספק','מס׳','סכום','פירוט','סטטוס','קובץ'], db.invoices.filter(i => q ? hit(i.number, i.notes, i.amount, i.bank, i.checkNo,db.suppliers.find(s => s.id === i.supplierId)?.name) : inMonth(i.date)).sort(byDate).map(i => tr([fmtDate(i.date), nm('suppliers', i.supplierId), esc(i.number), ils(i.amount), esc(i.notes), paidChip(i), i.fileName ? `<button class="chip yes" title="${esc(i.fileName)}" onclick="event.stopPropagation();showFile('${i.id}')">📎 פתיחה</button>` : ''], 'invoice', i.id)), q ? 'לא נמצאה חשבונית' : 'אין חשבוניות בחודש הזה')}`],
   emp: ['עובדים', () => `
     <h2>עובדים<span class="sp"></span>${addBtn('employee', 'עובד')}${addBtn('shift', 'משמרת', 1)}</h2>
     ${table(['שם','טלפון','סוג שכר','תעריף','שעות החודש','שכר החודש'], db.employees.map(e => tr([`<b>${esc(e.name)}</b>`, tel(e.phone), e.type === 'global' ? 'גלובלי' : 'לפי שעה', ils(e.rate) + (e.type === 'global' ? ' לחודש' : ' לשעה'), e.type === 'global' ? '—' : empHours(e), `<b>${ils(salary(e))}</b>`], 'employee', e.id)), 'עוד אין עובדים – לחצי "+ עובד"')}
@@ -318,6 +328,7 @@ function openForm(type, id, file) {
     <div class="row"><button class="btn primary" value="save">שמירה</button>
     ${id ? '<button class="btn danger" value="del" formnovalidate>מחיקה</button>' : ''}
     <button class="btn" value="cancel" formnovalidate>ביטול</button></div></form></div>`;
+  if (inv) { const fm = dlg.querySelector('form'); fm.onchange = () => payVis(fm); payVis(fm); }
   dlg.returnValue = '';
   dlg.onclose = async () => {
     if (url) URL.revokeObjectURL(url);
@@ -348,6 +359,8 @@ function togglePaid(id) {
   const i = db.invoices.find(x => x.id === id);
   i.paid = i.paid === 'yes' ? 'no' : 'yes';
   save(); render();
+  if (i.paid === 'yes') openForm('invoice', id); // ask how it was paid
+
 }
 
 function exportData() {
